@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CaseWatch</title>
+<link rel="stylesheet" href="app.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Frosted Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <img id="brand-logo" src="logo.png" alt="CaseWatch" class="brand-logo" />
+        <div class="brand-sub">Awaab's Law &amp; Complaints</div>
+      </div>
+
+      <button id="btn-new-case" class="btn-primary btn-block">
+        <span class="btn-plus">+</span> Log Hazard / Complaint
+      </button>
+
+      <nav class="nav-group">
+        <div class="nav-heading">Workspace</div>
+        <button class="nav-item active" data-view="cases">
+          <span>Active Case Register</span>
+          <span id="nav-badge-open" class="nav-pill">0</span>
+        </button>
+        <button class="nav-item" data-view="awaab">
+          <span>Awaab's Law Watch</span>
+          <span id="nav-badge-awaab" class="nav-pill pill-blue">0</span>
+        </button>
+        <button class="nav-item" data-view="repeats">
+          <span>Repeat Property Alerts</span>
+          <span id="nav-badge-repeats" class="nav-pill pill-amber">0</span>
+        </button>
+        <button class="nav-item" data-view="analytics">
+          <span>Board &amp; TSM Analytics</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-sla-card">
+        <div class="sla-card-label">Statutory SLA Compliance</div>
+        <div class="sla-card-val" id="sidebar-sla-pct">100%</div>
+        <div class="sla-card-sub" id="sidebar-sla-sub">All statutory deadlines on track</div>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="theme-switcher" role="group" aria-label="Appearance">
+          <button type="button" class="theme-btn" data-theme-pref="light" title="Light mode">☀ Light</button>
+          <button type="button" class="theme-btn" data-theme-pref="dark" title="Dark mode">☾ Dark</button>
+          <button type="button" class="theme-btn active" data-theme-pref="system" title="Follow Windows theme">Auto</button>
+        </div>
+        <button id="btn-export" class="btn-ghost btn-block">Export Board Pack (.xlsx)</button>
+        <button id="btn-open-folder" class="btn-ghost btn-block">Open Data Folder</button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main-area">
+      <!-- Topbar -->
+      <header class="topbar">
+        <div>
+          <h1 id="view-title" class="page-title">Active Case Register</h1>
+          <p id="view-subtitle" class="page-subtitle">Awaab's Law hazards (24h / 10 WD / 3 WD / 5 WD) and Housing Ombudsman Stage 1 &amp; 2 complaints</p>
+        </div>
+        <div class="topbar-controls" id="cases-controls">
+          <div class="search-wrap">
+            <input id="search-input" type="search" placeholder="Search ID, Prop Key (e.g. MAP014), address, tenant, contractor…" autocomplete="off" />
+          </div>
+          <select id="filter-type" class="select-pill" title="Filter by Record Type">
+            <option value="">All Record Types</option>
+          </select>
+          <select id="filter-scheme" class="select-pill" title="Filter by Scheme / Block">
+            <option value="">All Schemes / Blocks</option>
+          </select>
+        </div>
+      </header>
+
+      <!-- VIEW 1: Active Case Register -->
+      <section id="view-cases" class="view-section active">
+        <div class="kpi-strip" id="kpi-strip"></div>
+
+        <div class="segmented-bar" id="status-tabs">
+          <button class="seg-tab active" data-tab="open">Open Cases</button>
+          <button class="seg-tab" data-tab="urgent">Overdue &amp; Due Soon</button>
+          <button class="seg-tab" data-tab="hazards">Awaab's Law Hazards</button>
+          <button class="seg-tab" data-tab="complaints">Formal Complaints</button>
+          <button class="seg-tab" data-tab="repeats">Repeat Properties</button>
+          <button class="seg-tab" data-tab="closed">Closed / Resolved</button>
+          <button class="seg-tab" data-tab="all">All Records</button>
+        </div>
+
+        <div class="table-card">
+          <table class="ticket-table">
+            <thead>
+              <tr>
+                <th style="width:124px">Case ID</th>
+                <th style="width:155px">Property</th>
+                <th>Summary &amp; Category</th>
+                <th style="width:170px">Stage</th>
+                <th style="width:195px">Next Statutory Deadline</th>
+                <th style="width:145px">SLA Countdown</th>
+                <th style="width:110px">Reported</th>
+              </tr>
+            </thead>
+            <tbody id="cases-tbody"></tbody>
+          </table>
+          <div id="empty-state" class="empty-state hidden">
+            <div class="empty-title">No matching cases</div>
+            <div class="empty-sub">Adjust your filters or click "+ Log Hazard / Complaint" to record a new case.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: Awaab's Law Watch -->
+      <section id="view-awaab" class="view-section hidden">
+        <div class="law-banner">
+          <div>
+            <div class="law-banner-title">Awaab's Law Statutory Timescales (Social Housing Regulation Act)</div>
+            <div class="law-banner-sub">
+              <strong>Emergency Hazards:</strong> Investigate &amp; make safe within <strong>24 hours</strong> &nbsp;•&nbsp;
+              <strong>Significant Damp &amp; Mould:</strong> Investigate within <strong>10 Working Days</strong> &rarr;
+              Written Summary to Resident within <strong>3 Working Days</strong> &rarr;
+              Begin Safety / Preventative Works within <strong>5 Working Days</strong>.
+            </div>
+          </div>
+        </div>
+        <div id="awaab-cards-grid" class="awaab-grid"></div>
+      </section>
+
+      <!-- VIEW 3: Repeat Property & Scheme Cluster Alerts -->
+      <section id="view-repeats" class="view-section hidden">
+        <div class="law-banner banner-amber">
+          <div>
+            <div class="law-banner-title">Automatic Repeat Property &amp; Block Cluster Detection</div>
+            <div class="law-banner-sub">
+              Automatically flags any property with <strong>2 or more</strong> logged hazards/complaints, plus scheme/block clusters across your property portfolio so recurring damp, mould, or repair issues are spotted immediately.
+            </div>
+          </div>
+        </div>
+        <div class="analytics-grid" style="margin-bottom:18px">
+          <div class="chart-card">
+            <h3 class="chart-title">Flagged Repeat Properties (2+ Cases at Same Unit)</h3>
+            <div id="repeat-properties-list"></div>
+          </div>
+          <div class="chart-card">
+            <h3 class="chart-title">Cases by Scheme / Building Block</h3>
+            <div id="scheme-cluster-bars" class="bar-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: Board & TSM Analytics -->
+      <section id="view-analytics" class="view-section hidden">
+        <div class="kpi-strip" id="analytics-kpis"></div>
+        <div class="analytics-grid">
+          <div class="chart-card">
+            <h3 class="chart-title">Cases by Hazard / Complaint Category</h3>
+            <div id="chart-category" class="bar-list"></div>
+          </div>
+          <div class="chart-card">
+            <h3 class="chart-title">Cases by Current Workflow Stage</h3>
+            <div id="chart-stage" class="bar-list"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Slide-Over Case Detail Drawer -->
+    <aside id="detail-drawer" class="detail-drawer hidden">
+      <div class="drawer-header">
+        <div>
+          <span id="d-id" class="ticket-id-badge">CW-HZ-0001</span>
+          <span id="d-sla-badge" class="sla-pill">On Track</span>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <button id="btn-print-letter" class="btn-secondary btn-sm" title="Generate printable Awaab's Law 3-WD Written Summary or Complaint Acknowledgement Letter">
+            Print Resident Summary
+          </button>
+          <button id="btn-close-drawer" class="icon-btn" title="Close">✕</button>
+        </div>
+      </div>
+
+      <div class="drawer-body">
+        <div id="d-repeat-banner" class="repeat-alert-box hidden"></div>
+
+        <div class="milestones-box">
+          <div class="milestones-title">Statutory SLA Milestones (UK Working Days)</div>
+          <div id="d-milestones" class="milestones-list"></div>
+        </div>
+
+        <form id="drawer-form" autocomplete="off">
+          <div class="form-row-2">
+            <label class="field">
+              <span>Record Type</span>
+              <select id="d-record-type"></select>
+            </label>
+            <label class="field">
+              <span>Current Stage</span>
+              <select id="d-stage"></select>
+            </label>
+          </div>
+
+          <div class="form-row-2">
+            <label class="field">
+              <span>Category</span>
+              <select id="d-category"></select>
+            </label>
+            <label class="field">
+              <span>Statutory Severity / Clock</span>
+              <select id="d-severity"></select>
+            </label>
+          </div>
+
+          <div class="form-row-3">
+            <label class="field">
+              <span>Prop Key</span>
+              <input id="d-prop-key" type="text" list="datalist-prop-keys" placeholder="e.g. MAP014" />
+            </label>
+            <label class="field" style="grid-column: span 2">
+              <span>Property Address &amp; Postcode</span>
+              <input id="d-property-address" type="text" />
+            </label>
+          </div>
+
+          <div class="form-row-3">
+            <label class="field">
+              <span>Resident Name</span>
+              <input id="d-tenant-name" type="text" />
+            </label>
+            <label class="field">
+              <span>Resident Phone / Email</span>
+              <input id="d-tenant-contact" type="text" />
+            </label>
+            <label class="field">
+              <span>Household Vulnerability</span>
+              <select id="d-vulnerability"></select>
+            </label>
+          </div>
+
+          <label class="field">
+            <span>Summary Headline</span>
+            <input id="d-summary" type="text" required />
+          </label>
+
+          <div class="form-row-4">
+            <label class="field">
+              <span>Reported Date</span>
+              <input id="d-reported-date" type="date" />
+            </label>
+            <label class="field">
+              <span>Acknowledged</span>
+              <input id="d-acknowledged-date" type="date" />
+            </label>
+            <label class="field">
+              <span>Investigated</span>
+              <input id="d-investigation-date" type="date" />
+            </label>
+            <label class="field">
+              <span>Written Summary Sent</span>
+              <input id="d-written-summary-date" type="date" />
+            </label>
+          </div>
+
+          <div class="form-row-4">
+            <label class="field">
+              <span>Works Start Date</span>
+              <input id="d-works-start-date" type="date" />
+            </label>
+            <label class="field">
+              <span>Works Completed</span>
+              <input id="d-works-complete-date" type="date" />
+            </label>
+            <label class="field">
+              <span>Post-Works Check</span>
+              <input id="d-followup-date" type="date" />
+            </label>
+            <label class="field">
+              <span>Agreed Extension (WD)</span>
+              <input id="d-extension-days" type="number" min="0" max="30" />
+            </label>
+          </div>
+
+          <div class="form-row-3">
+            <label class="field">
+              <span>Assigned Officer</span>
+              <input id="d-assigned-officer" type="text" placeholder="Officer name" />
+            </label>
+            <label class="field">
+              <span>Contractor</span>
+              <input id="d-contractor" type="text" list="datalist-contractors" placeholder="Select or type contractor" />
+            </label>
+            <label class="field">
+              <span>Pyramid Ref</span>
+              <input id="d-pyramid-ref" type="text" placeholder="Optional ref" />
+            </label>
+          </div>
+
+          <label class="field">
+            <span>Issue Description / Resident Report</span>
+            <textarea id="d-description" rows="2"></textarea>
+          </label>
+
+          <label class="field">
+            <span>Investigation Findings &amp; Root Cause (Included in Resident Written Summary)</span>
+            <textarea id="d-root-cause" rows="2" placeholder="e.g. Penetrating damp from defective rainwater hopper; extractor fan fault…"></textarea>
+          </label>
+
+          <label class="field">
+            <span>Schedule of Works / Remedial Actions</span>
+            <textarea id="d-findings-actions" rows="2" placeholder="Specific works ordered, target dates, temporary heaters/dehumidifiers provided…"></textarea>
+          </label>
+
+          <div class="form-row-2">
+            <label class="field">
+              <span>Resident Support / Learning Action</span>
+              <input id="d-remedy-learning" type="text" placeholder="Advice to resident or service learning point" />
+            </label>
+            <label class="field">
+              <span>Final Outcome</span>
+              <select id="d-outcome"></select>
+            </label>
+          </div>
+
+          <div class="drawer-actions">
+            <button type="submit" class="btn-primary">Save Changes</button>
+            <button type="button" id="btn-delete-case" class="btn-danger-ghost">Delete Case</button>
+          </div>
+        </form>
+
+        <div class="activity-section">
+          <div class="activity-title">Audit Trail &amp; Case Notes</div>
+          <div class="note-Entry">
+            <input id="note-input" type="text" placeholder="Add timestamped progress note, phone call log, or contractor update…" />
+            <button type="button" id="btn-add-note" class="btn-secondary">Add Note</button>
+          </div>
+          <ul id="d-activity-list" class="activity-list"></ul>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Modal: Log New Hazard / Complaint -->
+  <div id="modal-backdrop" class="modal-backdrop hidden">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2>Log New Hazard or Formal Complaint</h2>
+        <button id="btn-close-modal" class="icon-btn">✕</button>
+      </div>
+      <form id="new-case-form" autocomplete="off">
+        <div class="form-row-3">
+          <label class="field">
+            <span>Record Type *</span>
+            <select id="n-record-type" required></select>
+          </label>
+          <label class="field">
+            <span>Statutory Severity / Clock *</span>
+            <select id="n-severity" required></select>
+          </label>
+          <label class="field">
+            <span>Date Reported *</span>
+            <input id="n-reported-date" type="date" required />
+          </label>
+        </div>
+
+        <div class="form-row-2">
+          <label class="field">
+            <span>Category *</span>
+            <select id="n-category" required></select>
+          </label>
+          <label class="field">
+            <span>Initial Stage</span>
+            <select id="n-stage"></select>
+          </label>
+        </div>
+
+        <div class="form-row-3">
+          <label class="field">
+            <span>Property Lookup (Prop Key or Address)</span>
+            <input id="n-prop-lookup" type="text" list="datalist-properties-full" placeholder="Type e.g. MAP014 or Maple Court…" />
+          </label>
+          <label class="field">
+            <span>Prop Key</span>
+            <input id="n-prop-key" type="text" placeholder="e.g. MAP014" />
+          </label>
+          <label class="field">
+            <span>Property Address</span>
+            <input id="n-property-address" type="text" placeholder="Full property address" />
+          </label>
+        </div>
+
+        <div class="form-row-3">
+          <label class="field">
+            <span>Resident Name</span>
+            <input id="n-tenant-name" type="text" placeholder="Tenant full name" />
+          </label>
+          <label class="field">
+            <span>Resident Phone / Email</span>
+            <input id="n-tenant-contact" type="text" placeholder="Phone or email" />
+          </label>
+          <label class="field">
+            <span>Household Vulnerability Flag</span>
+            <select id="n-vulnerability"></select>
+          </label>
+        </div>
+
+        <label class="field">
+          <span>Summary Headline *</span>
+          <input id="n-summary" type="text" required placeholder="Brief one-line description of the damp/mould hazard or complaint" />
+        </label>
+
+        <div class="form-row-3">
+          <label class="field">
+            <span>Assigned Officer</span>
+            <input id="n-assigned-officer" type="text" placeholder="Housing / Technical Officer" />
+          </label>
+          <label class="field">
+            <span>Contractor (if applicable)</span>
+            <input id="n-contractor" type="text" list="datalist-contractors" placeholder="Select contractor" />
+          </label>
+          <label class="field">
+            <span>Pyramid Works / Case Ref</span>
+            <input id="n-pyramid-ref" type="text" placeholder="Optional Pyramid reference" />
+          </label>
+        </div>
+
+        <label class="field">
+          <span>Detailed Description / Resident Report</span>
+          <textarea id="n-description" rows="3" placeholder="Details reported by the resident, affected rooms, severity, photos received…"></textarea>
+        </label>
+
+        <div class="modal-footer">
+          <button type="button" id="btn-cancel-modal" class="btn-ghost">Cancel</button>
+          <button type="submit" class="btn-primary">Create Case &amp; Start Statutory Clock</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Autocomplete Lists -->
+  <datalist id="datalist-properties-full"></datalist>
+  <datalist id="datalist-prop-keys"></datalist>
+  <datalist id="datalist-contractors"></datalist>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="app.js"></script>
+</body>
+</html>
